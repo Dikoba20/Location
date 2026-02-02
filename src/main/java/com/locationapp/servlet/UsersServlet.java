@@ -1,55 +1,109 @@
 package com.locationapp.servlet;
 
-import com.locationapp.entity.User;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
-import jakarta.servlet.http.HttpServlet;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.*;
 
 import java.io.IOException;
 import java.sql.*;
-import java.util.ArrayList;
-import java.util.List;
 
-@WebServlet("/admin/users")  // <-- mapping pour /admin/users
-public class UsersServlet extends HttpServlet {
-    private static final String URL = "jdbc:oracle:thin:@localhost:1521:XE";
-    private static final String USER = "etudiant1"; // ton utilisateur Oracle
-    private static final String PASS = "ton_mot_de_passe";
+@WebServlet("/login")
+public class LoginServlet extends HttpServlet {
+
+    /**
+	 * 
+	 */
+	private static final long serialVersionUID = 1L;
+	private static final String URL =
+            "jdbc:oracle:thin:@localhost:1521/XEPDB1";
+    private static final String USER = "LOCATION";
+    private static final String PASS = "location123";
 
     @Override
-    protected void doGet(HttpServletRequest request, HttpServletResponse response)
+    protected void doGet(HttpServletRequest request,
+                         HttpServletResponse response)
             throws ServletException, IOException {
 
-        List<User> users = new ArrayList<>();
+        request.getRequestDispatcher("/login.jsp")
+               .forward(request, response);
+    }
 
-        try {
-            // Charger le driver Oracle
-            Class.forName("oracle.jdbc.driver.OracleDriver");
+    @Override
+    protected void doPost(HttpServletRequest request,
+                          HttpServletResponse response)
+            throws ServletException, IOException {
 
-            // Connexion
-            try (Connection conn = DriverManager.getConnection(URL, USER, PASS);
-                 Statement stmt = conn.createStatement();
-                 ResultSet rs = stmt.executeQuery("SELECT id, username, email, role, date_inscription FROM Users")) {
+        // Sécurité cache
+        response.setHeader("Cache-Control", "no-cache, no-store, must-revalidate");
+        response.setHeader("Pragma", "no-cache");
+        response.setDateHeader("Expires", 0);
 
-                while (rs.next()) {
-                    User user = new User();
-                    user.setId(rs.getInt("id"));
-                    user.setUsername(rs.getString("username"));
-                    user.setEmail(rs.getString("email"));
-                    user.setRole(rs.getString("role"));
-                    user.setDateInscription(rs.getDate("date_inscription"));
-                    users.add(user);
-                }
-            }
+        String email = request.getParameter("email");
+        String password = request.getParameter("password");
 
-        } catch (ClassNotFoundException | SQLException e) {
-            e.printStackTrace();
+        // Nettoyer ancienne session
+        HttpSession oldSession = request.getSession(false);
+        if (oldSession != null) {
+            oldSession.invalidate();
         }
 
-        // Passer la liste à la JSP
-        request.setAttribute("users", users);
-        request.getRequestDispatcher("/admin/users.jsp").forward(request, response);
+        try {
+            Class.forName("oracle.jdbc.driver.OracleDriver");
+
+            Connection conn = DriverManager.getConnection(URL, USER, PASS);
+
+            String sql = """
+                SELECT id, username, role
+                FROM users
+                WHERE email = ? AND password = ?
+            """;
+
+            PreparedStatement ps = conn.prepareStatement(sql);
+            ps.setString(1, email);
+            ps.setString(2, password);
+
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                HttpSession session = request.getSession(true);
+
+                session.setAttribute("userId", rs.getInt("id"));
+                session.setAttribute("username", rs.getString("username"));
+                session.setAttribute("role", rs.getString("role"));
+
+                String role = rs.getString("role");
+
+                if ("ADMIN".equals(role)) {
+                    response.sendRedirect(
+                        request.getContextPath() + "/admin/dashboard.jsp"
+                    );
+                } else {
+                    response.sendRedirect(
+                        request.getContextPath() + "/user/dashboard.jsp"
+                    );
+                }
+
+            } else {
+                request.setAttribute(
+                    "error",
+                    "Email ou mot de passe incorrect"
+                );
+                request.getRequestDispatcher("/login.jsp")
+                       .forward(request, response);
+            }
+
+            rs.close();
+            ps.close();
+            conn.close();
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            request.setAttribute(
+                "error",
+                "Erreur serveur, veuillez réessayer"
+            );
+            request.getRequestDispatcher("/login.jsp")
+                   .forward(request, response);
+        }
     }
 }

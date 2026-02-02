@@ -27,7 +27,7 @@ public class AuthFilter implements Filter {
 
         // Vérification session ADMIN
         if (session == null || !"ADMIN".equals(session.getAttribute("role"))) {
-            res.sendRedirect(req.getContextPath() + "/login.jsp");
+            res.sendRedirect(req.getContextPath() + "/login");
             return;
         }
 

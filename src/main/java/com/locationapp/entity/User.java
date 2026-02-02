@@ -1,37 +1,20 @@
 package com.locationapp.entity;
 
-import jakarta.persistence.*;
 import java.util.Date;
 
-@Entity
-@Table(name = "USERS") // Correspond à la table Oracle
 public class User {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "user_seq_gen")
-    @SequenceGenerator(name = "user_seq_gen", sequenceName = "USER_SEQ", allocationSize = 1)
-    @Column(name = "ID")
     private int id;
-
-    @Column(name = "USERNAME", nullable = false)
     private String username;
-
-    @Column(name = "PASSWORD", nullable = false)
     private String password;
-
-    @Column(name = "EMAIL", unique = true)
     private String email;
-
-    @Column(name = "ROLE", nullable = false)
     private String role;
-
-    @Column(name = "DATE_INSCRIPTION")
-    @Temporal(TemporalType.DATE)
     private Date dateInscription;
 
-    // ===== Constructeur =====
+    // Constructeur vide
     public User() {}
 
+    // Constructeur avec paramètres
     public User(String username, String password, String email, String role, Date dateInscription) {
         this.username = username;
         this.password = password;
@@ -40,7 +23,7 @@ public class User {
         this.dateInscription = dateInscription;
     }
 
-    // ===== Getters & Setters =====
+    // Getters & Setters
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
@@ -58,16 +41,4 @@ public class User {
 
     public Date getDateInscription() { return dateInscription; }
     public void setDateInscription(Date dateInscription) { this.dateInscription = dateInscription; }
-
-    // ===== Optionnel : toString =====
-    @Override
-    public String toString() {
-        return "User{" +
-                "id=" + id +
-                ", username='" + username + '\'' +
-                ", email='" + email + '\'' +
-                ", role='" + role + '\'' +
-                ", dateInscription=" + dateInscription +
-                '}';
-    }
 }
